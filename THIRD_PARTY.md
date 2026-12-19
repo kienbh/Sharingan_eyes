@@ -13,3 +13,6 @@ designs from **Naruto** by Masashi Kishimoto (Shueisha / Studio Pierrot). They a
 personal, educational and non-commercial maker use, and are not covered by the MIT License. If you sell
 something built from this project, replace them with your own irises
 ([how](docs/make-your-own-iris.md)) – the human iris and everything else is yours to use under MIT.
+
+No official artwork or images from the series are included: only the generated iris tables in
+`src/eyes/`. This is a non-commercial teaching project, made for students to tinker with.
