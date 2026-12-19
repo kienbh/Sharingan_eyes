@@ -36,6 +36,18 @@ Mắt người → Sharingan → Mangekyou Kamui → Mangekyou Sasuke → Rinneg
 
 <p align="center"><img src="media/wiring.svg" width="860" alt="Sơ đồ đấu dây ESP32 với hai màn GC9A01 và nút bấm"></p>
 
+
+**Nguyên lý đấu nối.** Về cơ bản là một bus theo kiến trúc **1 master – 2 slave** (một chủ, hai tớ): ESP32 là master, mỗi màn hình là một slave. Hai màn nằm chung trên các đường dây, ESP32 chọn màn đang nói chuyện bằng chân **CS** (chip select) của màn đó (GPIO 5 = trái, GPIO 21 = phải).
+
+Lưu ý: bus ở đây là **SPI** chứ không phải I²C, dù trên module in chữ **SCL / SDA**: SCL là xung nhịp SPI (SCLK), SDA là dữ liệu SPI đi ra từ ESP32 (MOSI). Các chân còn lại chỉ để điều khiển LCD:
+
+- **DC** (data/command – dữ liệu/lệnh): báo cho màn biết byte gửi tới là lệnh hay điểm ảnh,
+- **RES** (reset): khởi động lại màn khi bật,
+- **BLK** (backlight – đèn nền): bật đèn nền,
+- **VCC / GND**: cấp nguồn.
+
+Tóm lại: 2 dây bus + 1 dây CS riêng cho mỗi mắt + 2 dây điều khiển (DC, RES) dùng chung + nguồn.
+
 | Chân màn hình | Màn TRÁI | Màn PHẢI | Ghi chú |
 |---|---|---|---|
 | VCC | 3V3 | 3V3 | ⚠️ **Chỉ 3,3 V.** Không cắm 5 V, không đảo VCC/GND |

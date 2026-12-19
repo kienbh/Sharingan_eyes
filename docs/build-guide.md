@@ -19,6 +19,18 @@ Optional: a 3D-printed mask, cosplay goggles or a skull to mount the eyes in.
 
 <p align="center"><img src="../media/wiring.svg" width="820" alt="Wiring diagram"></p>
 
+
+**How the wiring works.** It is one bus with **one master and two slaves**: the ESP32 is the master and each display is a slave. The two displays sit on the same lines and the ESP32 picks which one it is talking to with that display's **CS** pin (GPIO 5 = left, GPIO 21 = right).
+
+The bus is **SPI**, not I²C, even though the module prints **SCL / SDA** on it: SCL is the SPI clock (SCLK) and SDA is SPI data out of the ESP32 (MOSI). The other pins only control the LCD itself:
+
+- **DC** (data/command) tells the display whether the bytes are a command or pixels,
+- **RES** resets it at start-up,
+- **BLK** turns the backlight on,
+- **VCC / GND** power it.
+
+So in practice: 2 bus wires + 1 CS per eye + 2 control wires (DC, RES) shared by both + power.
+
 | Display pin | LEFT eye | RIGHT eye | Note |
 |---|---|---|---|
 | VCC | 3V3 | 3V3 | ⚠️ **3.3 V only.** Never 5 V, never swap VCC and GND |
