@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharingan Eyes · live simulator</title>
+<meta name="description" content="Browser simulator of the open-source ESP32 animated eyes on two round GC9A01 displays: same tables and maths as the firmware. Switch irises, make the eyes follow your mouse, blink.">
+<style>
+:root{--bg:#0a0b0c;--panel:#141618;--line:#262a2e;--text:#eceeef;--muted:#8d959c;--red:#e0262b}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(ellipse at 50% 30%,#1a1012 0,#0a0b0c 60%);color:var(--text);font:500 15px/1.45 Inter,"Segoe UI",system-ui,sans-serif;min-height:100%}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 40px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,38px);letter-spacing:-.5px}h1 span{color:var(--red)}
+.sub{color:var(--muted);margin:6px 0 22px}
+.face{display:inline-flex;gap:clamp(14px,4vw,46px);padding:clamp(16px,3vw,30px) clamp(20px,4vw,40px);border-radius:999px;background:linear-gradient(#1b1d20,#121315);border:1px solid var(--line);box-shadow:0 30px 80px #000a,inset 0 1px 0 #ffffff10}
+canvas{width:clamp(130px,30vw,240px);height:auto;aspect-ratio:1;border-radius:50%;background:#000;box-shadow:0 0 0 6px #050505,0 0 0 8px #2b2f33,0 0 40px #e0262b22;cursor:crosshair}
+.styles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:26px 0 14px}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset;color:#fff}
+button.big{background:var(--red);border-color:var(--red);font-weight:800;padding:11px 20px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center;color:var(--muted)}
+label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.note{color:var(--muted);font-size:13px;max-width:640px;margin:22px auto 0}
+a{color:#ff6b6f}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sharingan <span>Eyes</span></h1>
+  <p class="sub">ESP32 + 2 × round GC9A01 displays · this page runs the firmware's own tables and maths</p>
+  <div class="face"><canvas id="e0" width="240" height="240" aria-label="Left eye"></canvas><canvas id="e1" width="240" height="240" aria-label="Right eye"></canvas></div>
+  <div class="styles" id="styles"></div>
+  <div class="row">
+    <button class="big" id="next">● Press the button (GPIO 27)</button>
+    <label><input type="checkbox" id="follow"> follow my mouse</label>
+    <label><input type="checkbox" id="auto" checked> cycle irises</label>
+    <button id="blink">Blink</button>
+  </div>
+  <p class="note">Click an eye to blink. Same 240 × 240 RGB565 frames the ESP32 draws: sclera scroll, polar-mapped iris, eyelid threshold maps and lid tracking.
+  Build your own: <a href="https://github.com/kienbh/Sharingan_eyes">github.com/kienbh/Sharingan_eyes</a></p>
+</main>
+<script>
+const S = 240, SCL = 375, IW = 150, MW = 256, MH = 64;
+const STYLES = [ // same order and scales as irisStyles[] in src/main.cpp
+  { id: 'human', name: 'Human', min: 180, max: 280 },
+  { id: 'tomoe', name: 'Sharingan tomoe', min: 121, max: 121 },
+  { id: 'kamui', name: 'Mangekyou Kamui', min: 121, max: 121 },
+  { id: 'sasuke', name: 'Mangekyou Sasuke', min: 121, max: 121 },
+  { id: 'rinnegan', name: 'Rinnegan', min: 121, max: 121 },
+];
+const $ = id => document.getElementById(id);
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const pixels = (img, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, w, h).data; };
+
+let style = 3, T = {}, follow = false, mouse = [512, 512];
+(async () => {
+  const [scl, pol, up, lo, ...ir] = await Promise.all(['sclera', 'polar', 'upper', 'lower', ...STYLES.map(s => 'iris_' + s.id)].map(n => load('assets/' + n + '.png')));
+  T.scl = pixels(scl, SCL, SCL); T.up = pixels(up, S, S); T.lo = pixels(lo, S, S);
+  const p = pixels(pol, IW, IW); T.pol = new Uint16Array(IW * IW); for (let i = 0; i < IW * IW; i++) T.pol[i] = p[i * 4] << 8 | p[i * 4 + 1];
+  T.iris = ir.map(i => pixels(i, MW, MH));
+  STYLES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.name; b.onclick = () => setStyle(i, true); $('styles').append(b); });
+  setStyle(style); requestAnimationFrame(loop);
+})();
+function setStyle(i, manual) { style = i; [...$('styles').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (manual) $('auto').checked = false; }
+$('next').onclick = () => { setStyle((style + 1) % STYLES.length); $('auto').checked = false; };
+$('follow').onchange = e => follow = e.target.checked;
+addEventListener('mousemove', e => { const r = $('e0').parentElement.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dx = (e.clientX - cx) / (innerWidth / 2), dy = (e.clientY - cy) / (innerHeight / 2); let x = dx, y = dy, d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+  mouse = [Math.round((x * 1023 + 1023) / 2), Math.round((y * 1023 + 1023) / 2)]; });
+
+// ---- motion, like frame() in main.cpp ----
+let old = [512, 512], nw = [512, 512], mStart = 0, mDur = 0.6, moving = false, nextBlink = 1.5, bStart = -9, bDur = 0.06, uth = S, lastAuto = 0;
+const blink = () => { bStart = performance.now() / 1000; bDur = 0.05 + Math.random() * 0.03; };
+$('blink').onclick = blink; $('e0').onclick = blink; $('e1').onclick = blink;
+function pos(t) {
+  if (follow) { old = mouse.slice(); return old; }
+  const dt = t - mStart;
+  if (moving) { if (dt >= mDur) { moving = false; old = nw; mStart = t; mDur = Math.random() * 3; return old; }
+    let k = dt / mDur; k = 3 * k * k - 2 * k * k * k; return [old[0] + (nw[0] - old[0]) * k | 0, old[1] + (nw[1] - old[1]) * k | 0]; }
+  if (dt > mDur) { let x, y; do { x = Math.random() * 1024 | 0; y = Math.random() * 1024 | 0; } while ((2 * x - 1023) ** 2 + (2 * y - 1023) ** 2 > 1023 ** 2);
+    nw = [x, y]; mStart = t; mDur = 0.072 + Math.random() * 0.072; moving = true; }
+  return old;
+}
+function blinkAmt(t) {
+  if (t >= nextBlink) { bStart = t; bDur = 0.036 + Math.random() * 0.036; nextBlink = t + bDur * 3 + Math.random() * 4; }
+  const s = t - bStart; if (s < bDur) return s / bDur; if (s < 3 * bDur) return 1 - (s - bDur) / (2 * bDur); return 0;
+}
+// ---- drawEye() from main.cpp ----
+const ctx = [0, 1].map(e => $('e' + e).getContext('2d')), img = ctx.map(c => c.createImageData(S, S));
+function draw(e, iScale, sx, sy, ut, lt) {
+  const o = img[e].data, iris = T.iris[style], off = (SCL - IW) >> 1;
+  let k = 0;
+  for (let y = 0; y < S; y++) {
+    const iy = sy - off + y;
+    for (let x = 0; x < S; x++, k += 4) {
+      const lx = e ? x : S - 1 - x, li = (y * S + lx) * 4;
+      if (T.lo[li] <= lt || T.up[li] <= ut) { o[k] = o[k + 1] = o[k + 2] = 0; o[k + 3] = 255; continue; }
+      const ix = sx - off + x; let src = T.scl, si = ((sy + y) * SCL + sx + x) * 4;
+      if (ix >= 0 && ix < IW && iy >= 0 && iy < IW) {
+        const p = T.pol[iy * IW + ix], d = (iScale * (p & 0x7f)) / 240 | 0;
+        if (d < MH) { src = iris; si = (d * MW + ((MW * (p >> 7)) / 512 | 0)) * 4; }
+      }
+      o[k] = src[si]; o[k + 1] = src[si + 1]; o[k + 2] = src[si + 2]; o[k + 3] = 255;
+    }
+  }
+  ctx[e].putImageData(img[e], 0, 0);
+}
+function loop(now) {
+  const t = now / 1000;
+  if ($('auto').checked && t - lastAuto > 4) { lastAuto = t; setStyle((style + 1) % STYLES.length); }
+  let [ex, ey] = pos(t); ex = ex * (SCL - S) / 1023 | 0; ey = ey * (SCL - S) / 1023 | 0;
+  const sx = (SCL / 2 | 0) - (ex >> 1), sy = (SCL / 2 | 0) - (ey + (IW >> 2));
+  const n = sy < 0 ? 0 : (T.up[(sy * S + sx) * 4] + T.up[(sy * S + S - 1 - sx) * 4]) >> 1;
+  uth = (uth * 3 + n) >> 2; let ut = uth, lt = 254 - uth;
+  const s = 256 - 255 * blinkAmt(t) | 0; ut = (ut * s + 254 * (257 - s)) >> 8; lt = (lt * s + 254 * (257 - s)) >> 8;
+  const st = STYLES[style], iScale = st.min === st.max ? st.min : st.min + (st.max - st.min) * (0.5 + 0.5 * Math.sin(t * 0.7)) | 0;
+  for (const e of [0, 1]) draw(e, iScale, Math.max(0, Math.min(SCL - S, ex + (e ? 4 : -4))), ey, ut, lt);
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

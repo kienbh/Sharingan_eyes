@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with: { path: ~/.platformio, key: pio-${{ hashFiles('platformio.ini') }} }
+      - run: pip install platformio
+      - run: pio run
+  simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pillow numpy
+      - run: python tools/eye_sim.py --style all --out frame.png && test -s frame.png

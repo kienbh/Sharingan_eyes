@@ -34,3 +34,8 @@
 # workspace
 .pio
 .vscode
+
+# Python / local
+__pycache__/
+*.pyc
+tools/*_unwrap.png
