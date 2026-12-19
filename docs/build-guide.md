@@ -15,6 +15,8 @@ come with header pins.
 
 Optional: a 3D-printed mask, cosplay goggles or a skull to mount the eyes in.
 
+<p align="center"><img src="../media/hardware.jpg" width="620" alt="Finished build on a breadboard"></p>
+
 ## 2. Wire it
 
 <p align="center"><img src="../media/wiring.svg" width="820" alt="Wiring diagram"></p>

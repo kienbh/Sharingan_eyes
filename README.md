@@ -11,7 +11,9 @@ Human → Sharingan → Mangekyou Kamui → Mangekyou Sasuke → Rinnegan. Open 
 
 <p align="center"><b>English</b> · <a href="README.vi.md">Tiếng Việt</a></p>
 
-<p align="center"><img src="media/sim-demo.gif" width="620" alt="The two eyes looking around, blinking and switching through five irises"></p>
+<p align="center"><img src="media/demo.gif" width="560" alt="The real build: two round displays on an ESP32, eyes moving and blinking"></p>
+<p align="center"><sub>The real thing on an ESP32 · <a href="media/demo.mp4">full video (MP4)</a> · below: the same engine in the simulator, all five irises</sub></p>
+<p align="center"><img src="media/sim-demo.gif" width="560" alt="Simulator: the two eyes looking around, blinking and switching through five irises"></p>
 
 ## ✨ What it does
 

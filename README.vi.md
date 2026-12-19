@@ -10,7 +10,9 @@ Mắt người → Sharingan → Mangekyou Kamui → Mangekyou Sasuke → Rinneg
 
 <p align="center"><a href="README.md">English</a> · <b>Tiếng Việt</b></p>
 
-<p align="center"><img src="media/sim-demo.gif" width="620" alt="Đôi mắt đảo tròng, chớp mắt và đổi qua 5 lõi mắt"></p>
+<p align="center"><img src="media/demo.gif" width="560" alt="Bản thật: hai màn tròn trên ESP32, mắt đảo và chớp"></p>
+<p align="center"><sub>Bản thật chạy trên ESP32 · <a href="media/demo.mp4">video đầy đủ (MP4)</a> · bên dưới: cùng bộ máy chạy trong trình mô phỏng (simulator), đủ 5 lõi mắt</sub></p>
+<p align="center"><img src="media/sim-demo.gif" width="560" alt="Mô phỏng: đôi mắt đảo tròng, chớp mắt và đổi qua 5 lõi mắt"></p>
 
 ## ✨ Tính năng
 
